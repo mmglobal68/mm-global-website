@@ -148,13 +148,13 @@ footer img{width:56px;height:56px;border-radius:10px;background:#fff;padding:3px
     <h1 class="serif" style="font-size:28px;color:var(--navy)">Just Want Information?</h1>
     <p style="color:var(--mut);margin:6px 0 16px">Fill this short form — our team will answer you on WhatsApp. No payment, no booking.</p>
     <form id="infoForm">
-      <div class="fld"><label>Full Name *</label><input name="name" required placeholder="Your full name"></div>
-      <div class="fld"><label>WhatsApp Number *</label><input name="whatsapp" required placeholder="03XX XXXXXXX"></div>
-      <div class="fld"><label>Course you are interested in</label><select name="course"><option>eBay</option><option>Walmart</option><option>Shopify</option><option>Importing</option><option>Bundle</option><option>Not sure yet</option></select></div>
-      <div class="fld"><label>Your Question</label><textarea name="question" rows="3" placeholder="Jo poochna hai, yahan likhein"></textarea></div>
+      <div class="fld"><label>Full Name *</label><input name="name" autocomplete="name" maxlength="120" required placeholder="Your full name"></div>
+      <div class="fld"><label>WhatsApp Number *</label><input name="whatsapp" type="tel" autocomplete="tel" maxlength="30" required placeholder="03XX XXXXXXX"></div>
+      <div class="fld"><label>Training or service you are interested in</label><select name="course"><option>eBay</option><option>Walmart</option><option>Shopify</option><option>Importing</option><option>Bundle</option><option>Not sure yet</option><optgroup label="Business services"><option>Importing Service</option><option>eBay Store Management</option><option>Walmart Store Management</option><option>Shopify Store Management</option><option>Brand Launch &amp; Management</option></optgroup></select></div>
+      <div class="fld"><label>Your Question</label><textarea name="question" maxlength="2000" rows="3" placeholder="Jo poochna hai, yahan likhein"></textarea></div>
       <input type="hidden" name="_subject" value="Information Request — MM Global Training Institute">
       <button class="btn gold big" type="submit" id="infoBtn">Send — Get Info on WhatsApp</button>
-      <p id="infoMsg" style="font-size:14px;margin-top:10px"></p>
+      <p id="infoMsg" role="status" aria-live="polite" style="font-size:14px;margin-top:10px"></p>
     </form>
   </div>
 </div>
