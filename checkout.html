@@ -158,10 +158,10 @@ updCount();
   <div class="ck">
     <div class="panel" style="margin-top:16px">
       <form id="ckForm">
-        <div class="fld"><label>Full Name *</label><input name="name" required placeholder="Your full name"></div>
-        <div class="fld"><label>WhatsApp Number *</label><input name="whatsapp" required placeholder="03XX XXXXXXX"></div>
+        <div class="fld"><label>Full Name *</label><input name="name" autocomplete="name" maxlength="120" required placeholder="Your full name"></div>
+        <div class="fld"><label>WhatsApp Number *</label><input name="whatsapp" type="tel" autocomplete="tel" maxlength="30" required placeholder="03XX XXXXXXX"></div>
         <div class="fld"><label>Email Address *</label><input name="email" type="email" required placeholder="you@example.com"></div>
-        <div class="fld"><label>City *</label><input name="city" required placeholder="Your city"></div>
+        <div class="fld"><label>City *</label><input name="city" autocomplete="address-level2" maxlength="100" required placeholder="Your city"></div>
         <div class="fld"><label>Referral Code (optional — 10% OFF for you)</label><input name="referral" id="ckRef" placeholder="Referral code"></div>
         <input type="hidden" name="order" id="ckOrder">
         <input type="hidden" name="_subject" value="New Booking — MM Global Training Institute">
@@ -175,14 +175,16 @@ updCount();
 </div>
 <script>
 const _q=new URLSearchParams(location.search);
-const c=(_q.get('course')&&ITEMS[_q.get('course')])?[_q.get('course')]:getCart();
+const savedCart=getCart();
+const c=Object.hasOwn(ITEMS,_q.get('course'))?[_q.get('course')]:[...new Set((Array.isArray(savedCart)?savedCart:[]).filter(k=>typeof k==='string'&&Object.hasOwn(ITEMS,k)))];
 document.getElementById('ckSum').innerHTML=c.length?c.map(k=>'<div><span>'+ITEMS[k].name+'</span><span>Rs '+ITEMS[k].price.toLocaleString('en-PK')+'</span></div>').join(''):'<div><span>No course selected</span><span>—</span></div>';
 const total=c.reduce((s,k)=>s+ITEMS[k].price,0);
 document.getElementById('ckTotal').textContent='Rs '+total.toLocaleString('en-PK');
 document.getElementById('ckOrder').value=c.map(k=>ITEMS[k].name).join(' + ')+' | Total: Rs '+total.toLocaleString('en-PK');
 const q=new URLSearchParams(location.search);if(q.get('ref'))document.getElementById('ckRef').value=q.get('ref');
 const ckF=document.getElementById('ckForm');
-['name','whatsapp','email','city'].forEach(function(n){const el=ckF.elements[n];if(!el)return;const v=localStorage.getItem('mmg_ck_'+n);if(v&&!el.value)el.value=v;el.addEventListener('input',function(){localStorage.setItem('mmg_ck_'+n,el.value)})});
+// Do not retain applicant contact details on shared devices.
+['name','whatsapp','email','city'].forEach(n=>{try{localStorage.removeItem('mmg_ck_'+n)}catch(_){}});
 const DASH_URL='';
 ckF.addEventListener('submit',async function(e){e.preventDefault();
  if(!c.length){document.getElementById('ckMsg').textContent='Pehle koi course chunein — Trainings mein ja kar Enroll Now dabayein.';return}
