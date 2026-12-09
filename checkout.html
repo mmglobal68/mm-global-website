@@ -185,25 +185,125 @@ const q=new URLSearchParams(location.search);if(q.get('ref'))document.getElement
 const ckF=document.getElementById('ckForm');
 // Do not retain applicant contact details on shared devices.
 ['name','whatsapp','email','city'].forEach(n=>{try{localStorage.removeItem('mmg_ck_'+n)}catch(_){}});
-const DASH_URL='';
-ckF.addEventListener('submit',async function(e){e.preventDefault();
- if(!c.length){document.getElementById('ckMsg').textContent='Pehle koi course chunein — Trainings mein ja kar Enroll Now dabayein.';return}
- const btn=document.getElementById('ckBtn');btn.disabled=true;btn.textContent='Placing order…';
- const fd=new FormData(this);
- try{const r=await fetch('https://formspree.io/f/xzeewwer',{method:'POST',body:fd,headers:{'Accept':'application/json'}});
-  if(r.ok){const ord='MMG'+(1000+Math.floor(Math.random()*9000));
-  try{sessionStorage.setItem('mmg_last',JSON.stringify({name:fd.get('name'),course:c.map(k=>ITEMS[k].name).join(' + '),ord:ord,total:total}))}catch(_){}
-  if(DASH_URL){try{await fetch(DASH_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({name:fd.get('name'),whatsapp:fd.get('whatsapp'),email:fd.get('email'),city:fd.get('city'),course:c.map(k=>ITEMS[k].name).join(' + '),amount:total,referral:fd.get('referral')||'',order_no:ord})})}catch(_){}}
-  localStorage.removeItem('mmg_cart');location.href='payment.html?ord='+ord+'&total='+total}
-  else{document.getElementById('ckMsg').textContent='Order nahi gaya — dobara koshish karein ya WhatsApp par rabta karein.';btn.disabled=false;btn.textContent='Place Order → Payment'}
- }catch(err){document.getElementById('ckMsg').textContent='Internet masla lag raha hai — dobara koshish karein.';btn.disabled=false;btn.textContent='Place Order → Payment'}
+
+let bookingRef = "MMG-" + crypto.randomUUID();
+let savedBooking = false;
+
+ckF.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const msg = document.getElementById("ckMsg");
+  const btn = document.getElementById("ckBtn");
+
+  if (!c.length) {
+    msg.textContent = "Please select a course first.";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Processing enrollment...";
+
+  const fd = new FormData(this);
+  const course = c.map(k => ITEMS[k].name).join(" + ");
+
+  try {
+    const config = await import("./supabase-config.js");
+
+    if (!savedBooking) {
+      const response = await fetch(
+        config.SUPABASE_URL + "/rest/v1/mm_enrollments",
+        {
+          method: "POST",
+          headers: {
+            apikey: config.SUPABASE_PUBLISHABLE_KEY,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal"
+          },
+          body: JSON.stringify({
+            full_name: fd.get("name").trim(),
+            email: fd.get("email").trim(),
+            phone: fd.get("whatsapp").trim(),
+            city: fd.get("city").trim(),
+            course: course,
+            referral: fd.get("referral") || "",
+            order_no: bookingRef
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Enrollment could not be saved.");
+      }
+
+      savedBooking = true;
+    }
+
+    fd.set("order_no", bookingRef);
+
+    try {
+      const notification = await fetch(
+        "https://formspree.io/f/xzeewwer",
+        {
+          method: "POST",
+          body: fd,
+          headers: {
+            Accept: "application/json"
+          }
+        }
+      );
+
+      if (!notification.ok) {
+        console.warn("Email notification failed.");
+      }
+    } catch {
+      console.warn("Email notification unavailable.");
+    }
+
+    try {
+      sessionStorage.setItem(
+        "mmg_last",
+        JSON.stringify({
+          name: fd.get("name"),
+          course: course,
+          ord: bookingRef,
+          total: total
+        })
+      );
+
+      localStorage.removeItem("mmg_cart");
+    } catch {}
+
+    location.href =
+      "payment.html?ord=" +
+      encodeURIComponent(bookingRef) +
+      "&total=" +
+      encodeURIComponent(total);
+
+  } catch (error) {
+    msg.textContent =
+      "Enrollment could not be completed. Please contact our team if the issue continues.";
+
+    btn.disabled = false;
+    btn.textContent = "Place Order → Payment";
+  }
 });
 </script>
-<footer><div class="wrap">
-  <img src="logo.png" alt="MM Global">
-  <div>© 2026 MM Global Training Institute — mmglobal.com.pk<br><span style="font-size:13px">Learn. Sell. Grow — Globally.</span></div>
-  <div style="font-size:13.5px">info@mmglobal.com.pk<br><span style="font-size:12.5px">📍 House No. 34, Umer Orchard, Opposite Punjab College,<br>Arifwala Bypass Road, Bahawalnagar</span></div>
-</div></footer>
+
+<footer>
+  <div class="wrap">
+    <img src="logo.png" alt="MM Global">
+    <div>
+      © 2026 MM Global Training Institute
+      <br>Learn. Sell. Grow — Globally.
+    </div>
+    <div>
+      info@mmglobal.com.pk
+      <br>House No. 34, Umer Orchard,
+      <br>Opposite Punjab College,
+      <br>Arifwala Bypass Road, Bahawalnagar
+    </div>
+  </div>
+</footer>
 
 </body>
 </html>
