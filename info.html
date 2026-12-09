@@ -159,14 +159,103 @@ footer img{width:56px;height:56px;border-radius:10px;background:#fff;padding:3px
   </div>
 </div>
 <script>
-document.getElementById('infoForm').addEventListener('submit',async function(e){e.preventDefault();
- const btn=document.getElementById('infoBtn');btn.disabled=true;btn.textContent='Sending…';
- try{const r=await fetch('https://formspree.io/f/xzeewwer',{method:'POST',body:new FormData(this),headers:{'Accept':'application/json'}});
-  if(r.ok){document.getElementById('infoMsg').innerHTML='<b style="color:var(--green)">Shukriya! Aap ki maloomat mil gayi hain — team jald WhatsApp par jawab degi.</b>';this.reset()}
-  else{document.getElementById('infoMsg').textContent='Nahi gaya — dobara koshish karein.'}
- }catch(err){document.getElementById('infoMsg').textContent='Internet masla lag raha hai — dobara koshish karein.'}
- btn.disabled=false;btn.textContent='Send — Get Info on WhatsApp';
+
+const services = [
+  "Importing Service",
+  "eBay Store Management",
+  "Walmart Store Management",
+  "Shopify Store Management",
+  "Brand Launch & Management"
+];
+
+document.getElementById("infoForm")
+.addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const btn = document.getElementById("infoBtn");
+  const msg = document.getElementById("infoMsg");
+
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  msg.textContent = "";
+
+  const fd = new FormData(this);
+  const selected = String(fd.get("course") || "").trim();
+  const isService = services.includes(selected);
+
+  const table = isService
+    ? "mm_service_inquiries"
+    : "mm_contacts";
+
+  const payload = {
+    full_name: String(fd.get("name") || "").trim(),
+    phone: String(fd.get("whatsapp") || "").trim(),
+    email: null,
+    message: String(fd.get("question") || "").trim()
+      || "Requested more information."
+  };
+
+  if (isService) {
+    payload.service = selected;
+  } else {
+    payload.subject = selected || "General inquiry";
+  }
+
+  try {
+    const config = await import("./supabase-config.js");
+
+    const response = await fetch(
+      config.SUPABASE_URL + "/rest/v1/" + table,
+      {
+        method: "POST",
+        headers: {
+          apikey: config.SUPABASE_PUBLISHABLE_KEY,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal"
+        },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Submission failed.");
+    }
+
+    msg.style.color = "#128c4a";
+    msg.textContent =
+      "Thank you! Your inquiry has been received. Our team will contact you on WhatsApp.";
+
+    this.reset();
+
+    try {
+      const notification = await fetch(
+        "https://formspree.io/f/xzeewwer",
+        {
+          method: "POST",
+          body: fd,
+          headers: {
+            Accept: "application/json"
+          }
+        }
+      );
+
+      if (!notification.ok) {
+        console.warn("Email notification failed.");
+      }
+    } catch {
+      console.warn("Email notification unavailable.");
+    }
+
+  } catch {
+    msg.style.color = "#c62828";
+    msg.textContent =
+      "Unable to submit your inquiry. Please try again or contact us on WhatsApp.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send - Get Info on WhatsApp";
+  }
 });
+
 </script>
 <footer><div class="wrap">
   <img src="logo.png" alt="MM Global">
